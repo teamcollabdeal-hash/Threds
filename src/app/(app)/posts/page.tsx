@@ -13,7 +13,7 @@ export default async function Posts({ searchParams }: { searchParams: Promise<Re
   const db = await serverDb();
   const page = Math.max(1, Number(sp.page ?? 1));
   let q = db.from("publications")
-    .select("id, status, scheduled_at, published_at, permalink, error_message, attempts, threads_media_id, post_id, account:accounts(id, username), post:posts(text, media, campaign:campaigns(name)), insight:publication_insights(views, likes)", { count: "exact" })
+    .select("id, status, scheduled_at, published_at, permalink, error_message, attempts, threads_media_id, post_id, comment_status, comment_error, account:accounts(id, username), post:posts(text, media, first_comment, campaign:campaigns(name)), insight:publication_insights(views, likes)", { count: "exact" })
     .order("scheduled_at", { ascending: false }).range((page - 1) * PAGE, page * PAGE - 1);
   if (sp.status) q = q.eq("status", sp.status);
   if (sp.account) q = q.eq("account_id", sp.account);

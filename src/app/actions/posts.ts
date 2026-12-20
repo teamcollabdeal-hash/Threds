@@ -9,7 +9,7 @@ import { log } from "@/lib/log";
 import type { MediaItem } from "@/lib/types";
 
 export interface ComposerInput {
-  text: string; media: MediaItem[]; link_attachment?: string | null; topic_tag?: string | null;
+  text: string; media: MediaItem[]; link_attachment?: string | null; topic_tag?: string | null; first_comment?: string | null;
   campaign_id?: string | null; account_ids: string[];
   mode: "now" | "schedule" | "recurring" | "draft";
   scheduled_at?: string | null;          // ISO
@@ -19,14 +19,14 @@ export interface ComposerInput {
 
 export async function createPost(input: ComposerInput): Promise<{ ok: boolean; errors?: string[]; postId?: string }> {
   const s = await requireRole("editor");
-  const errors = validatePost({ text: input.text, media: input.media, link_attachment: input.link_attachment });
+  const errors = validatePost({ text: input.text, media: input.media, link_attachment: input.link_attachment, first_comment: input.first_comment });
   if (input.mode !== "draft" && !input.account_ids.length) errors.push("Виберіть хоча б один акаунт");
   if (input.mode === "schedule" && !input.scheduled_at) errors.push("Вкажіть дату і час");
   if (errors.length) return { ok: false, errors };
 
   const db = adminDb();
   const { data: post, error } = await db.from("posts").insert({
-    text: input.text, media: input.media, link_attachment: input.link_attachment || null, topic_tag: input.topic_tag || null,
+    text: input.text, media: input.media, link_attachment: input.link_attachment || null, topic_tag: input.topic_tag || null, first_comment: input.first_comment?.trim() || null,
     campaign_id: input.campaign_id || null, source: input.mode === "recurring" ? "recurring" : "composer", created_by: s.user.id,
   }).select("id").single();
   if (error || !post) return { ok: false, errors: [error?.message ?? "DB error"] };

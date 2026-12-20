@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ImagePlus, Link2, X } from "lucide-react";
+import { ImagePlus, Link2, X, MessageSquareReply } from "lucide-react";
 import clsx from "clsx";
 import { browserDb } from "@/lib/supabase/client";
 import { createPost, type ComposerInput } from "@/app/actions/posts";
@@ -16,6 +16,7 @@ export function Composer({ accounts, groups, members, campaigns }: { accounts: a
   const [media, setMedia] = useState<MediaItem[]>([]);
   const [link, setLink] = useState("");
   const [topic, setTopic] = useState("");
+  const [comment, setComment] = useState("");
   const [campaign, setCampaign] = useState("");
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [mode, setMode] = useState<ComposerInput["mode"]>("schedule");
@@ -57,7 +58,7 @@ export function Composer({ accounts, groups, members, campaigns }: { accounts: a
   function submit() {
     setErrors([]);
     const input: ComposerInput = {
-      text, media, link_attachment: link || null, topic_tag: topic || null, campaign_id: campaign || null,
+      text, media, link_attachment: link || null, topic_tag: topic || null, first_comment: comment.trim() || null, campaign_id: campaign || null,
       account_ids: [...sel], mode,
       scheduled_at: mode === "schedule" && when ? new Date(when).toISOString() : null,
       per_account_offset_minutes: offset,
@@ -98,6 +99,14 @@ export function Composer({ accounts, groups, members, campaigns }: { accounts: a
             </div>
             <span className={clsx("text-xs tabular-nums", len > 500 ? "text-red-600" : "text-muted")}>{len}/500</span>
           </div>
+          <div className="mt-4 rounded-xl border border-dashed border-accent/40 bg-accent/[0.04] p-3.5">
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-accent"><MessageSquareReply size={14} />Перший коментар (напр. посилання на платформу)</label>
+              <span className={clsx("text-xs tabular-nums", [...comment].length > 500 ? "text-red-600" : "text-muted")}>{[...comment].length}/500</span>
+            </div>
+            <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} placeholder="Зʼявиться відповіддю під постом через кілька секунд після публікації. Напр.: Усе тут: collabiqo.com"
+              className="w-full resize-none rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none transition placeholder:text-muted/60 focus:border-accent focus:ring-4 focus:ring-accent/10" />
+          </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             <div><label className="label"><Link2 size={11} className="inline" /> Link attachment (лише текст)</label><input value={link} onChange={(e) => setLink(e.target.value)} className="input" disabled={media.length > 0} /></div>
             <div><label className="label">Topic tag</label><input value={topic} onChange={(e) => setTopic(e.target.value)} className="input" maxLength={50} /></div>
@@ -108,9 +117,9 @@ export function Composer({ accounts, groups, members, campaigns }: { accounts: a
         </div>
 
         <div className="card p-5">
-          <div className="mb-4 inline-flex rounded-lg border border-line p-0.5 text-sm">
+          <div className="mb-4 inline-flex rounded-xl border border-line bg-canvas/60 p-0.5 text-sm">
             {([["now", "Зараз"], ["schedule", "Запланувати"], ["recurring", "Повторювати"], ["draft", "Чернетка"]] as const).map(([k, l]) => (
-              <button key={k} onClick={() => setMode(k)} className={clsx("rounded-md px-3 py-1.5", mode === k ? "bg-brand text-white" : "text-muted")}>{l}</button>
+              <button key={k} onClick={() => setMode(k)} className={clsx("rounded-md px-3.5 py-1.5 transition", mode === k ? "bg-tint font-bold text-accent-dark" : "text-muted hover:text-ink")}>{l}</button>
             ))}
           </div>
           {mode === "schedule" && (
@@ -131,7 +140,7 @@ export function Composer({ accounts, groups, members, campaigns }: { accounts: a
               </div>
               {freq === "weekly" && <div className="flex gap-1">{WD.map((d, i) => (
                 <button key={d} onClick={() => setWeekdays((w) => w.includes(i + 1) ? w.filter((x) => x !== i + 1) : [...w, i + 1])}
-                  className={clsx("h-8 w-10 rounded-md border text-xs", weekdays.includes(i + 1) ? "border-brand bg-brand text-white" : "border-line")}>{d}</button>
+                  className={clsx("h-8 w-10 rounded-md border text-xs", weekdays.includes(i + 1) ? "border-accent bg-accent text-white" : "border-line")}>{d}</button>
               ))}</div>}
               <div className="max-w-xs"><label className="label">Завершити (необов’язково)</label><input type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} className="input" /></div>
             </div>

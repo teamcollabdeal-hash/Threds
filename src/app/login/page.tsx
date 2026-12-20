@@ -2,7 +2,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { browserDb } from "@/lib/supabase/client";
-import { AtSign } from "lucide-react";
 
 export default function Login() {
   const [mode, setMode] = useState<"in" | "up">("in");
@@ -26,23 +25,20 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
-      <form onSubmit={submit} className="card w-full max-w-sm p-7">
-        <div className="mb-6 flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-white"><AtSign size={18} /></div>
-          <div><div className="font-semibold">MultiThreads</div><div className="text-xs text-muted">Адміністративна панель</div></div>
-        </div>
+    <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
+      <form onSubmit={submit} className="rise w-full max-w-sm rounded-2xl border border-line bg-white p-8">
+        <div className="mb-7"><div className="text-lg font-bold tracking-tight">MultiThreads</div><div className="text-xs text-muted">Адміністративна панель</div></div>
         <label className="label">Email</label>
         <input className="input mb-3" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <label className="label">Пароль</label>
-        <input className="input mb-4" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+        <input className="input mb-5" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
         {confirmErr && !msg && <p className="mb-3 text-sm text-red-600">Посилання підтвердження недійсне або застаріло. Увійдіть або зареєструйтеся ще раз.</p>}
-        {msg && <p className="mb-3 text-sm text-red-600">{msg}</p>}
-        <button className="btn-primary w-full" disabled={busy}>{mode === "in" ? "Увійти" : "Створити акаунт"}</button>
-        <button type="button" className="mt-3 w-full text-xs text-muted hover:text-ink" onClick={() => setMode(mode === "in" ? "up" : "in")}>
+        {msg && <p className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{msg}</p>}
+        <button className="btn-primary w-full py-2.5" disabled={busy}>{mode === "in" ? "Увійти" : "Створити акаунт"}</button>
+        <button type="button" className="mt-3 w-full text-xs text-muted transition hover:text-accent" onClick={() => setMode(mode === "in" ? "up" : "in")}>
           {mode === "in" ? "Немає акаунта? Зареєструватися" : "Вже є акаунт? Увійти"}
         </button>
-        <p className="mt-4 text-[11px] leading-relaxed text-muted">Перший зареєстрований користувач отримує роль owner. Наступні отримують доступ лише після схвалення owner’ом у Settings.</p>
+        <p className="mt-5 border-t border-line pt-4 text-[11px] leading-relaxed text-muted">Перший зареєстрований користувач отримує роль owner. Наступні отримують доступ лише після схвалення owner’ом у Settings.</p>
       </form>
     </div>
   );

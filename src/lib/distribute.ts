@@ -5,7 +5,7 @@
  *  - "all"         — кожен рядок публікується на всіх вибраних акаунтах
  * Час: якщо в рядку немає дати — береться start + i*spacing для кожного акаунта окремо.
  */
-export interface BulkRow { text: string; media: string[]; accounts: string[]; scheduled_at?: string | null; campaign?: string | null }
+export interface BulkRow { text: string; media: string[]; accounts: string[]; scheduled_at?: string | null; campaign?: string | null; first_comment?: string | null }
 export interface PlannedPublication { rowIndex: number; accountId: string; scheduledAt: Date }
 
 export function distribute(
@@ -51,7 +51,7 @@ export function distribute(
   return { plan, errors };
 }
 
-/** Нормалізація рядка CSV: колонки text, media_urls (через | або пробіл), accounts (через , | ;), scheduled_at, campaign */
+/** Нормалізація рядка CSV: колонки text, media_urls (через | або пробіл), accounts (через , | ;), scheduled_at, campaign, first_comment */
 export function normalizeRow(r: Record<string, string | undefined>): BulkRow {
   const pick = (...keys: string[]) => {
     for (const k of keys) { const v = r[k] ?? r[k.toUpperCase()]; if (v !== undefined) return v.trim(); }
@@ -64,5 +64,6 @@ export function normalizeRow(r: Record<string, string | undefined>): BulkRow {
     accounts: split(pick("accounts", "account", "акаунти"), /[,;|]+/),
     scheduled_at: pick("scheduled_at", "date", "дата") || null,
     campaign: pick("campaign", "кампанія") || null,
+    first_comment: pick("first_comment", "comment", "коментар", "перший_коментар") || null,
   };
 }

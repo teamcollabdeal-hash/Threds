@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { adminDb } from "@/lib/supabase/admin";
-import { startPublication, advancePublication } from "@/lib/publisher";
+import { startPublication, advancePublication, processComment } from "@/lib/publisher";
 import { refreshTokens, materializeSchedules, syncInsights, checkAllNetworks } from "@/lib/maintenance";
 import { log } from "@/lib/log";
 
@@ -63,6 +63,11 @@ export async function POST(req: NextRequest) {
     .eq("status", "publishing").lte("next_attempt_at", new Date().toISOString()).order("next_attempt_at").limit(40);
   await pool((inflight ?? []).map((r: { id: string }) => r.id), (id) => advancePublication(id, maxAttempts), deadline);
 
+  // 1b. перші коментарі під щойно опублікованими постами
+  const { data: comments } = await db.from("publications").select("id")
+    .in("comment_status", ["pending", "creating"]).lte("comment_after", new Date().toISOString()).order("comment_after").limit(30);
+  await pool((comments ?? []).map((r: { id: string }) => r.id), (id) => processComment(id), deadline);
+
   // 2. стартувати нові (по одній на акаунт)
   let started = 0;
   if (Date.now() < deadline - 10_000) {
@@ -74,7 +79,7 @@ export async function POST(req: NextRequest) {
   // 3. обслуговування, якщо лишився час
   const tasks = Date.now() < deadline - 5_000 ? await maintenance(deadline) : [];
 
-  return NextResponse.json({ ok: true, advanced: inflight?.length ?? 0, started, tasks, ms: Date.now() - t0 });
+  return NextResponse.json({ ok: true, advanced: inflight?.length ?? 0, comments: comments?.length ?? 0, started, tasks, ms: Date.now() - t0 });
 }
 
 export const GET = POST;

@@ -8,7 +8,7 @@ import { zonedParts } from "@/lib/tz";
 export const dynamic = "force-dynamic";
 const TZ = "Europe/Kyiv";
 const WD = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"];
-const dot: Record<string, string> = { published: "bg-emerald-500", failed: "bg-red-500", scheduled: "bg-indigo-500", queued: "bg-sky-500", publishing: "bg-sky-500", paused: "bg-amber-500", draft: "bg-gray-400" };
+const dot: Record<string, string> = { published: "bg-accent", failed: "bg-red-500", scheduled: "bg-blue-500", queued: "bg-blue-300", publishing: "bg-blue-300", paused: "bg-amber-500", draft: "bg-gray-400" };
 
 export default async function Scheduler({ searchParams }: { searchParams: Promise<{ m?: string; d?: string }> }) {
   const sp = await searchParams;

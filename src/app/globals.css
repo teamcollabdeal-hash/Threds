@@ -1,23 +1,46 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --color-ink: #0b0d12;
-  --color-muted: #6b7280;
-  --color-line: #e7e8ec;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-ink: #1d2129;
+  --color-muted: #5b6470;
+  --color-line: #e3e8e5;
   --color-panel: #ffffff;
-  --color-canvas: #f6f7f9;
-  --color-brand: #111827;
-  --color-accent: #4f46e5;
+  --color-canvas: #f4f7f5;
+  --color-brand: #0b4f45;
+  --color-accent: #0b7a69;
+  --color-accent-dark: #08675a;
+  --color-tint: #ddf3ec;
+  --color-lime: #c9f36a;
+  --color-sky: #378add;
+  --color-mint: #13703a;
+  --color-amberx: #b7791f;
+  --color-rose: #c0392b;
 }
 
-body { @apply bg-canvas text-ink antialiased; font-feature-settings: "cv11", "ss01"; }
-@utility input { @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/15; }
-@utility label { @apply mb-1 block text-xs font-medium text-muted; }
-@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition disabled:opacity-50; }
-@utility btn-primary { @apply btn bg-brand text-white hover:bg-black; }
-@utility btn-ghost { @apply btn border border-line bg-white hover:bg-canvas; }
-@utility btn-danger { @apply btn border border-red-200 bg-white text-red-600 hover:bg-red-50; }
+body {
+  @apply bg-canvas text-ink antialiased;
+}
+
+::selection { background: rgba(11, 122, 105, 0.22); }
+* { scrollbar-width: thin; scrollbar-color: #c7cdd4 transparent; }
+
+@utility input { @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none transition placeholder:text-muted/60 focus:border-accent focus:ring-4 focus:ring-accent/10; }
+@utility label { @apply mb-1.5 block text-xs font-medium text-muted; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition active:scale-[.98] disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-lime font-bold text-ink hover:brightness-95; }
+@utility btn-ghost { @apply btn border border-line bg-white text-ink hover:border-accent/40 hover:bg-tint; }
+@utility btn-danger { @apply btn border border-rose-200 bg-white text-rose-700 hover:bg-rose-50; }
 @utility card { @apply rounded-xl border border-line bg-panel; }
-@utility th { @apply px-4 py-2.5 text-left text-xs font-medium uppercase tracking-wide text-muted; }
+@utility th { @apply px-4 py-2.5 text-left text-xs font-medium text-muted; }
 @utility td { @apply px-4 py-3 text-sm; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .45s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.grow { transform-origin: bottom; animation: grow .7s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes draw { from { stroke-dashoffset: var(--len, 1200); } to { stroke-dashoffset: 0; } }
+.draw { stroke-dasharray: var(--len, 1200); animation: draw 1.1s ease-out both; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.fade { animation: fadeIn .8s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .rise, .grow, .draw, .fade { animation: none; } }

@@ -48,8 +48,10 @@ async function finish(pub: any, client: ThreadsClient, containerId: string, alre
     mediaId = (await client.publish(containerId)).id;
     try { permalink = (await client.media(mediaId)).permalink ?? null; } catch { /* не критично */ }
   }
+  const wantsComment = !!pub.post?.first_comment?.trim() && !pub.comment_status;
   await db.from("publications").update({
-    status: "published", threads_media_id: mediaId, permalink, published_at: new Date().toISOString(), next_attempt_at: null,
+    status: "published", threads_media_id: mediaId ?? pub.threads_media_id, permalink, published_at: new Date().toISOString(), next_attempt_at: null,
+    ...(wantsComment ? { comment_status: "pending", comment_after: later(15) } : {}),
   }).eq("id", pub.id);
   if (pub.account.status === "rate_limited") await db.from("accounts").update({ status: "active", status_reason: null }).eq("id", pub.account.id);
   await log({ scope: "publish", message: `Опубліковано @${pub.account.username}`, account_id: pub.account.id, publication_id: pub.id, meta: { mediaId, permalink } });
@@ -155,5 +157,45 @@ export async function advancePublication(id: string, maxAttempts = 5): Promise<s
     return "waiting";
   } catch (e) {
     return handleError(pub, e, maxAttempts);
+  }
+}
+
+
+/**
+ * Перший коментар (напр. посилання на платформу): окрема відповідь від того ж акаунта під щойно опублікованим постом.
+ * Два короткі кроки: pending → створити контейнер-відповідь (creating) → опублікувати (posted).
+ * Збій коментаря НЕ впливає на статус самого поста.
+ */
+const COMMENT_MAX_ATTEMPTS = 4;
+
+export async function processComment(id: string): Promise<string> {
+  const db = adminDb();
+  const pub = await loadPub(id);
+  if (!pub || !["pending", "creating"].includes(pub.comment_status ?? "") || !pub.threads_media_id) return "skip";
+  const text = pub.post?.first_comment?.trim();
+  if (!text) { await db.from("publications").update({ comment_status: null }).eq("id", id); return "skip"; }
+  const attempts = (pub.comment_attempts ?? 0) + 1;
+  try {
+    const client = await clientForAccount(pub.account);
+    if (pub.comment_status === "pending" || !pub.comment_container_id) {
+      const c = await client.createContainer({ media_type: "TEXT", text, reply_to_id: pub.threads_media_id });
+      await db.from("publications").update({ comment_status: "creating", comment_container_id: c.id, comment_after: later(10) }).eq("id", id);
+      return "comment_created";
+    }
+    const s = await client.containerStatus(pub.comment_container_id);
+    if (s.status === "IN_PROGRESS") { await db.from("publications").update({ comment_after: later(10) }).eq("id", id); return "comment_waiting"; }
+    if (s.status === "ERROR" || s.status === "EXPIRED") throw new ThreadsApiError(`Контейнер коментаря ${s.status}: ${s.error_message ?? ""}`, "content");
+    const published = s.status === "PUBLISHED" ? { id: pub.comment_media_id } : await client.publish(pub.comment_container_id);
+    await db.from("publications").update({ comment_status: "posted", comment_media_id: published.id ?? null, comment_after: null, comment_error: null }).eq("id", id);
+    await log({ scope: "publish", message: `Перший коментар опубліковано @${pub.account.username}`, account_id: pub.account.id, publication_id: id });
+    return "comment_posted";
+  } catch (e) {
+    const err = e instanceof ThreadsApiError ? e : new ThreadsApiError((e as Error).message, "unknown");
+    const fatal = err.kind === "auth" || err.kind === "content" || attempts >= COMMENT_MAX_ATTEMPTS;
+    await db.from("publications").update(fatal
+      ? { comment_status: "failed", comment_error: err.message, comment_attempts: attempts, comment_after: null }
+      : { comment_status: "pending", comment_container_id: null, comment_error: err.message, comment_attempts: attempts, comment_after: later(60 * attempts) }).eq("id", id);
+    await log({ level: fatal ? "error" : "warn", scope: "publish", message: `Перший коментар @${pub.account.username}: ${err.message}`, account_id: pub.account.id, publication_id: id });
+    return fatal ? "comment_failed" : "comment_retry";
   }
 }

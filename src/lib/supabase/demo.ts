@@ -28,18 +28,18 @@ const campaigns = [
   { id: "c2", name: "Запуск REX", description: "Анонс власного бренду", status: "draft", starts_at: iso(now + 10 * D), ends_at: iso(now + 40 * D), created_at: iso(now - 2 * D) },
   { id: "c3", name: "Сезон ТО", description: null, status: "completed", starts_at: iso(now - 40 * D), ends_at: iso(now - 10 * D), created_at: iso(now - 41 * D) },
 ];
-const pubs = Array.from({ length: 90 }, (_, i) => {
+const pubs = Array.from({ length: 300 }, (_, i) => {
   const st = pstat[i % pstat.length];
   const acc = accounts[i % accounts.length];
-  const t = st === "published" || st === "failed" ? now - (i % 14) * D - (i % 9) * H : now + ((i % 20) - 2) * D * 0.7 + (i % 7) * H;
+  const t = st === "published" || st === "failed" ? now - (i % 30) * D - ((i * 7) % 24) * H : now + ((i % 20) - 2) * D * 0.7 + (i % 7) * H;
   const text = texts[i % texts.length];
   return {
     id: `pub-${i}`, post_id: `post-${i % 30}`, account_id: acc.id, status: st, scheduled_at: iso(t), published_at: st === "published" ? iso(t) : null,
-    permalink: st === "published" ? "https://www.threads.net/@" + acc.username + "/post/X" : null, attempts: st === "failed" ? 5 : 0, threads_media_id: st === "published" ? "m" + i : null,
+    permalink: st === "published" ? "https://www.threads.net/@" + acc.username + "/post/X" : null, attempts: st === "failed" ? 5 : 0, comment_status: st === "published" && i % 2 === 0 ? (i % 8 === 0 ? "failed" : "posted") : null, comment_error: i % 8 === 0 ? "Reply failed" : null, threads_media_id: st === "published" ? "m" + i : null,
     error_message: st === "failed" ? "The media could not be fetched from the URI provided" : st === "paused" ? "Акаунт потребує повторної авторизації" : null,
     account: { id: acc.id, username: acc.username },
-    post: { text, media: i % 3 === 0 ? [{ url: "x", kind: "image" }] : [], campaign_id: i % 4 === 0 ? "c1" : null, campaign: i % 4 === 0 ? { name: "Зимовий розпродаж" } : null },
-    insight: st === "published" ? { views: 800 + ((i * 937) % 9000), likes: 20 + ((i * 53) % 400), replies: (i * 7) % 40, reposts: (i * 3) % 25 } : null,
+    post: { text, first_comment: i % 2 === 0 ? "Більше на collabiqo.com" : null, media: i % 3 === 0 ? [{ url: "x", kind: "image" }] : [], campaign_id: i % 4 === 0 ? "c1" : null, campaign: i % 4 === 0 ? { name: "Зимовий розпродаж" } : null },
+    insight: st === "published" ? { views: Math.round((600 + ((i * 937) % 7000)) * (0.6 + ((new Date(t).getUTCHours() >= 16 && new Date(t).getUTCHours() <= 19) ? 1.1 : 0) + (i % 2 === 0 ? 0.3 : 0))), likes: 20 + ((i * 53) % 400), replies: (i * 7) % 40, reposts: (i * 3) % 25 } : null,
   };
 });
 const groups = [
@@ -79,7 +79,7 @@ const profiles = [
 const tables: Record<string, any[]> = {
   accounts, publications: pubs, campaigns, account_groups: groups, account_group_members: members, account_stats, logs, network_configs, schedules, profiles,
   app_settings: [{ key: "defaults", value: { timezone: "Europe/Kyiv", daily_limit: 50, min_interval_minutes: 15, max_attempts: 5 } }],
-  account_insights: [{ account_id: "acc-0", day: "2026-11-16", views: 18420, likes: 812, replies: 64 }],
+  account_insights: accounts.flatMap((a, ai) => Array.from({ length: 60 }, (_, d) => ({ account_id: a.id, day: new Date(now - (59 - d) * D).toISOString().slice(0, 10), views: 400 + ((d * 91 + ai * 17) % 900), likes: 20 + ((d * 13) % 90), replies: (d * 3) % 14, followers_count: Math.round(a.followers_count! * (0.9 + d * 0.0017)) })) ),
 };
 const overview = { accounts_total: 12, accounts_active: 9, accounts_problem: 2, published_total: 1284, published_24h: 37, scheduled: 214, failed: 6, views_total: 482300, likes_total: 19870 };
 

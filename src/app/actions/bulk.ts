@@ -20,7 +20,7 @@ export async function importBulk(input: {
   const map = new Map((accs ?? []).map((a) => [a.username.toLowerCase(), a.id]));
   const errors: string[] = [];
   input.rows.forEach((r, i) => {
-    const e = validatePost({ text: r.text, media: r.media.map((url) => ({ url, kind: guessKind(url) })) });
+    const e = validatePost({ text: r.text, media: r.media.map((url) => ({ url, kind: guessKind(url) })), first_comment: r.first_comment });
     e.forEach((x) => errors.push(`Рядок ${i + 1}: ${x}`));
   });
   const { plan, errors: distErrors } = distribute(input.rows, input.account_ids, map, input.mode, new Date(input.start), input.spacing_minutes);
@@ -33,7 +33,7 @@ export async function importBulk(input: {
     campaignId = data?.id ?? null;
   }
   const postRows = input.rows.map((r) => ({
-    text: r.text, media: r.media.map((url) => ({ url, kind: guessKind(url) })), campaign_id: campaignId, source: "bulk", created_by: s.user.id,
+    text: r.text, media: r.media.map((url) => ({ url, kind: guessKind(url) })), first_comment: r.first_comment || null, campaign_id: campaignId, source: "bulk", created_by: s.user.id,
   }));
   const postIds: string[] = [];
   for (let i = 0; i < postRows.length; i += 500) {

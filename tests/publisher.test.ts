@@ -40,7 +40,7 @@ const fake = {
 };
 vi.mock("../src/lib/accounts", () => ({ clientForAccount: async () => fake }));
 
-const { startPublication, advancePublication } = await import("../src/lib/publisher");
+const { startPublication, advancePublication, processComment } = await import("../src/lib/publisher");
 const finishAll = () => containers.forEach((v, k) => v === "IN_PROGRESS" && containers.set(k, "FINISHED"));
 
 beforeEach(() => {
@@ -48,6 +48,7 @@ beforeEach(() => {
   db.accounts = [{ id: "a1", username: "shop", status: "active", daily_limit: 50, min_interval_minutes: 0 }];
   db.posts = [
     { id: "p-text", text: "hello", media: [], link_attachment: null, topic_tag: null },
+    { id: "p-cmt", text: "viral", media: [], link_attachment: null, topic_tag: null, first_comment: "Усе тут: collabiqo.com" },
     { id: "p-car", text: "car", media: [{ url: "https://x/1.jpg", kind: "image" }, { url: "https://x/2.jpg", kind: "image" }], link_attachment: null, topic_tag: null },
   ];
   db.publications = [];
@@ -98,5 +99,32 @@ describe("покрокова публікація", () => {
     db.accounts[0].status = "paused"; pub("x5", "p-text");
     expect(await startPublication("x5")).toBe("paused");
     expect(fake.createContainer).not.toHaveBeenCalledWith(expect.objectContaining({ text: "never" }));
+  });
+});
+
+describe("перший коментар", () => {
+  it("після публікації → pending → контейнер-відповідь → posted; пост без коментаря не чіпається", async () => {
+    pub("c1", "p-cmt"); pub("c2", "p-text");
+    for (const id of ["c1", "c2"]) { await startPublication(id); }
+    finishAll();
+    await advancePublication("c1"); await advancePublication("c2");
+    const [c1, c2] = db.publications;
+    expect(c1.status).toBe("published"); expect(c1.comment_status).toBe("pending");
+    expect(c2.comment_status ?? null).toBeNull();
+
+    expect(await processComment("c1")).toBe("comment_created");
+    expect(fake.createContainer).toHaveBeenLastCalledWith(expect.objectContaining({ media_type: "TEXT", text: "Усе тут: collabiqo.com", reply_to_id: c1.threads_media_id }));
+    finishAll();
+    expect(await processComment("c1")).toBe("comment_posted");
+    expect(db.publications[0].comment_status).toBe("posted");
+  });
+
+  it("помилка авторизації коментаря не ламає статус поста", async () => {
+    pub("c3", "p-cmt");
+    await startPublication("c3"); finishAll(); await advancePublication("c3");
+    failAuth = true;
+    expect(await processComment("c3")).toBe("comment_failed");
+    expect(db.publications[0].status).toBe("published");
+    expect(db.publications[0].comment_status).toBe("failed");
   });
 });

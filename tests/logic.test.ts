@@ -3,6 +3,7 @@ import { nextRun } from "../src/lib/schedule";
 import { zonedToUtc } from "../src/lib/tz";
 import { distribute, normalizeRow } from "../src/lib/distribute";
 import { decideRetry, quotaGate } from "../src/lib/retry";
+import { summarize } from "../src/lib/analytics";
 import { validatePost, countUniqueLinks } from "../src/lib/validate";
 import { encrypt, decrypt } from "../src/lib/crypto";
 import { classify } from "../src/lib/threads/errors";
@@ -95,5 +96,29 @@ describe("crypto & errors", () => {
     expect(classify(429)).toBe("rate_limit");
     expect(classify(503)).toBe("transient");
     expect(classify(400, 100)).toBe("content");
+  });
+});
+
+
+describe("first_comment", () => {
+  it("читається з CSV (англ. і укр. заголовки)", () => {
+    expect(normalizeRow({ text: "a", first_comment: " collabiqo.com " }).first_comment).toBe("collabiqo.com");
+    expect(normalizeRow({ text: "a", коментар: "x" }).first_comment).toBe("x");
+    expect(normalizeRow({ text: "a" }).first_comment).toBeNull();
+  });
+  it("валідується за довжиною", () => {
+    expect(validatePost({ text: "ok", media: [], first_comment: "x".repeat(501) })).toHaveLength(1);
+    expect(validatePost({ text: "ok", media: [], first_comment: "x".repeat(500) })).toHaveLength(0);
+  });
+});
+
+describe("summarize", () => {
+  it("рахує публікації та перегляди по днях", () => {
+    const now = Date.parse("2026-12-20T12:00:00Z");
+    const mk = (iso: string, views: number) => ({ status: "published", published_at: iso, scheduled_at: iso, account_id: "a", account: { username: "u" }, post: { text: "t", media: [] }, insight: { views, likes: 1, replies: 0, reposts: 0 } });
+    const s = summarize([mk("2026-12-20T10:00:00Z", 100), mk("2026-12-20T11:00:00Z", 50), mk("2026-12-19T10:00:00Z", 10)], 7, now);
+    expect(s.published.at(-1)).toBe(2);
+    expect(s.views.at(-1)).toBe(150);
+    expect(s.totals.published).toBe(3);
   });
 });

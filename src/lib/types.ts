@@ -15,7 +15,7 @@ export interface Account {
 
 export interface Post {
   id: string; campaign_id: string | null; text: string; media: MediaItem[];
-  link_attachment: string | null; topic_tag: string | null; source: string; created_at: string;
+  link_attachment: string | null; topic_tag: string | null; first_comment: string | null; source: string; created_at: string;
 }
 
 export interface Publication {
@@ -23,6 +23,7 @@ export interface Publication {
   status: PublicationStatus; attempts: number; next_attempt_at: string | null; container_id: string | null;
   threads_media_id: string | null; permalink: string | null; error_code: string | null;
   error_message: string | null; published_at: string | null; created_at: string;
+  comment_status: "pending" | "creating" | "posted" | "failed" | null; comment_error: string | null;
 }
 
 export interface NetworkConfig {

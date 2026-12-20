@@ -62,12 +62,12 @@ export class ThreadsClient {
 
   createContainer(p: {
     media_type: "TEXT" | "IMAGE" | "VIDEO" | "CAROUSEL"; text?: string; image_url?: string; video_url?: string;
-    is_carousel_item?: boolean; children?: string[]; link_attachment?: string; topic_tag?: string;
+    is_carousel_item?: boolean; children?: string[]; link_attachment?: string; topic_tag?: string; reply_to_id?: string;
   }) {
     return this.post<{ id: string }>(`/${this.userId}/threads`, {
       media_type: p.media_type, text: p.text, image_url: p.image_url, video_url: p.video_url,
       is_carousel_item: p.is_carousel_item, children: p.children?.join(","),
-      link_attachment: p.link_attachment, topic_tag: p.topic_tag,
+      link_attachment: p.link_attachment, topic_tag: p.topic_tag, reply_to_id: p.reply_to_id,
     });
   }
 

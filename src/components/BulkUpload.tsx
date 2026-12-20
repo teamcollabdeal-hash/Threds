@@ -7,10 +7,10 @@ import { normalizeRow, distribute, type BulkRow } from "@/lib/distribute";
 import { validatePost } from "@/lib/validate";
 import { importBulk } from "@/app/actions/bulk";
 
-const SAMPLE = `text,media_urls,accounts,scheduled_at,campaign
-"Перший пост кампанії",,,2026-12-01T09:00:00+02:00,Зимовий розпродаж
-"Пост з фото",https://example.com/photo.jpg,shop_kyiv;shop_lviv,,Зимовий розпродаж
-"Третій пост — час призначиться автоматично",,,,Зимовий розпродаж`;
+const SAMPLE = `text,media_urls,accounts,scheduled_at,campaign,first_comment
+"Перший пост кампанії",,,2026-12-01T09:00:00+02:00,Зимовий розпродаж,"Усе тут: example.com"
+"Пост з фото",https://example.com/photo.jpg,shop_kyiv;shop_lviv,,Зимовий розпродаж,
+"Третій пост — час призначиться автоматично",,,,Зимовий розпродаж,"Деталі за посиланням: example.com"`;
 
 export function BulkUpload({ accounts }: { accounts: { id: string; username: string; status: string }[] }) {
   const router = useRouter();
@@ -39,7 +39,7 @@ export function BulkUpload({ accounts }: { accounts: { id: string; username: str
   const name = useMemo(() => new Map(accounts.map((a) => [a.id, a.username])), [accounts]);
   const startDate = start ? new Date(start) : new Date(Date.now() + 10 * 60_000);
   const preview = useMemo(() => distribute(rows, [...sel], map, mode, startDate, spacing), [rows, sel, map, mode, start, spacing]); // eslint-disable-line
-  const rowErrors = useMemo(() => rows.map((r) => validatePost({ text: r.text, media: r.media.map((url) => ({ url, kind: "image" as const })) })), [rows]);
+  const rowErrors = useMemo(() => rows.map((r) => validatePost({ text: r.text, media: r.media.map((url) => ({ url, kind: "image" as const })), first_comment: r.first_comment })), [rows]);
   const invalid = rowErrors.filter((e) => e.length).length;
 
   function submit() {
@@ -62,8 +62,8 @@ export function BulkUpload({ accounts }: { accounts: { id: string; username: str
             </div>
           </div>
           <textarea value={raw} onChange={(e) => parse(e.target.value)} rows={8} className="input font-mono text-xs"
-            placeholder={"Вставте CSV або скопіюйте діапазон з Google Sheets / Excel (з рядком заголовків).\nКолонки: text, media_urls, accounts, scheduled_at, campaign"} />
-          <p className="mt-2 text-xs text-muted">media_urls — публічні https-посилання через «|». accounts — usernames через «;». scheduled_at — ISO-дата; якщо порожня, час призначиться автоматично.</p>
+            placeholder={"Вставте CSV або скопіюйте діапазон з Google Sheets / Excel (з рядком заголовків).\nКолонки: text, media_urls, accounts, scheduled_at, campaign, first_comment"} />
+          <p className="mt-2 text-xs text-muted">media_urls — публічні https-посилання через «|». accounts — usernames через «;». scheduled_at — ISO-дата; якщо порожня, час призначиться автоматично. first_comment — необовʼязковий перший коментар під постом (напр. посилання).</p>
         </div>
 
         <div className="card p-5 space-y-3">
@@ -105,7 +105,7 @@ export function BulkUpload({ accounts }: { accounts: { id: string; username: str
               <tbody className="divide-y divide-line">{rows.map((r, i) => (
                 <tr key={i} className={clsx(rowErrors[i].length && "bg-red-50/60")}>
                   <td className="td text-xs text-muted">{i + 1}</td>
-                  <td className="td max-w-md"><div className="line-clamp-2">{r.text}</div><div className="text-[11px] text-muted">{[...r.text].length}/500</div>{rowErrors[i].map((e) => <div key={e} className="text-xs text-red-600">{e}</div>)}</td>
+                  <td className="td max-w-md"><div className="line-clamp-2">{r.text}</div><div className="text-[11px] text-muted">{[...r.text].length}/500</div>{r.first_comment && <div className="mt-1 line-clamp-1 rounded-md bg-accent/10 px-1.5 py-0.5 text-[11px] text-accent">↳ {r.first_comment}</div>}{rowErrors[i].map((e) => <div key={e} className="text-xs text-red-600">{e}</div>)}</td>
                   <td className="td text-xs">{r.media.length || "—"}</td>
                   <td className="td text-xs">{preview.plan.filter((p) => p.rowIndex === i).map((p) => (
                     <div key={p.accountId}>@{name.get(p.accountId)} <span className="text-muted">{p.scheduledAt.toLocaleString("uk-UA", { dateStyle: "short", timeStyle: "short" })}</span></div>

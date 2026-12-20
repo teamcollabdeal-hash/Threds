@@ -38,7 +38,7 @@ export default async function Campaigns() {
                     <td className="td"><div className="font-medium">{c.name}</div><div className="text-xs text-muted">{c.description} {c.starts_at && `· ${fmtDate(c.starts_at)} – ${fmtDate(c.ends_at)}`}</div></td>
                     <td className="td"><Badge status={c.status} /></td>
                     <td className="td w-56">
-                      <div className="h-1.5 overflow-hidden rounded-full bg-canvas"><div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} /></div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-canvas"><div className="h-full bg-accent" style={{ width: `${pct}%` }} /></div>
                       <div className="mt-1 text-xs text-muted">{a?.published ?? 0}/{a?.total ?? 0} опубл. · {a?.scheduled ?? 0} в плані · {a?.failed ?? 0} помилок</div>
                     </td>
                     <td className="td text-right">{a?.accounts.size ?? 0}</td>
