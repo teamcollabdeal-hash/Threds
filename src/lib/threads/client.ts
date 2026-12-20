@@ -98,6 +98,11 @@ export class ThreadsClient {
       `/${mediaId}/insights`, { metric: "views,likes,replies,reposts,quotes,shares" });
   }
 
+  replies(mediaId: string) {
+    return this.get<{ data: { id: string; text?: string; username?: string; timestamp?: string; permalink?: string }[] }>(
+      `/${mediaId}/replies`, { fields: "id,text,username,timestamp,permalink", reverse: false });
+  }
+
   userInsights(since: number, until: number) {
     return this.get<{ data: { name: string; values?: { value: number; end_time?: string }[]; total_value?: { value: number } }[] }>(
       `/${this.userId}/threads_insights`, { metric: "views,likes,replies,reposts,quotes,followers_count", since, until });

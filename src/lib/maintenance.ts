@@ -80,6 +80,7 @@ export async function syncInsights() {
           await db.from("publication_insights").upsert({ publication_id: p.id, ...m, fetched_at: new Date().toISOString() });
         } catch (e) {
           if (e instanceof ThreadsApiError && e.kind !== "content") throw e;
+          await log({ level: "warn", scope: "insights", message: `Статистику поста не отримано: ${(e as Error).message}`, account_id: acc.id });
         }
       }
       const until = Math.floor(Date.now() / 1000);

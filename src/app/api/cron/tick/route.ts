@@ -24,7 +24,7 @@ async function pool<T>(items: T[], fn: (x: T) => Promise<unknown>, deadline: num
 const TASKS: [string, number, () => Promise<unknown>][] = [
   ["schedules", 60_000, materializeSchedules],
   ["network", 15 * 60_000, checkAllNetworks],
-  ["insights", 60 * 60_000, syncInsights],
+  ["insights", 15 * 60_000, syncInsights],
   ["tokens", 6 * 60 * 60_000, refreshTokens],
 ];
 

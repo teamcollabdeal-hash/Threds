@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { LayoutDashboard, Users, FileText, CalendarDays, Megaphone, Upload, Network, ScrollText, Settings, BarChart3, LogOut } from "lucide-react";
+import { LayoutDashboard, Users, FileText, CalendarDays, Megaphone, Upload, Network, ScrollText, Settings, BarChart3, MessageCircle, LogOut } from "lucide-react";
 
 const groups = [
   { title: "Огляд", items: [
@@ -11,6 +11,7 @@ const groups = [
   ] },
   { title: "Контент", items: [
     { href: "/posts", label: "Posts", icon: FileText },
+    { href: "/replies", label: "Відповіді", icon: MessageCircle },
     { href: "/scheduler", label: "Scheduler", icon: CalendarDays },
     { href: "/campaigns", label: "Campaigns", icon: Megaphone },
     { href: "/bulk", label: "Bulk Upload", icon: Upload },

@@ -28,7 +28,7 @@ export function PublicationTable({ rows, canEdit, canAdmin }: { rows: any[]; can
         <table className="w-full">
           <thead className="border-b border-line/70 bg-canvas/50"><tr>
             {canEdit && <th className="th w-8"><input type="checkbox" onChange={(e) => setSel(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())} /></th>}
-            <th className="th">Контент</th><th className="th">Акаунт</th><th className="th">Статус</th><th className="th">Час</th><th className="th text-right">Перегл.</th><th className="th" />
+            <th className="th">Контент</th><th className="th">Акаунт</th><th className="th">Статус</th><th className="th">Час</th><th className="th text-right">Перегл.</th><th className="th text-right">Лайки</th><th className="th text-right">Відп.</th><th className="th" />
           </tr></thead>
           <tbody className="divide-y divide-line/70">
             {rows.map((r) => (
@@ -64,6 +64,8 @@ export function PublicationTable({ rows, canEdit, canAdmin }: { rows: any[]; can
                   ) : r.permalink ? <a href={r.permalink} target="_blank" className="underline">{fmtDate(r.published_at)}</a> : fmtDate(r.scheduled_at)}
                 </td>
                 <td className="td text-right tabular-nums">{r.insight?.views ?? "—"}</td>
+                <td className="td text-right tabular-nums">{r.insight?.likes ?? "—"}</td>
+                <td className="td text-right tabular-nums">{r.insight?.replies ?? "—"}</td>
                 <td className="td whitespace-nowrap text-right text-xs">
                   {canEdit && editable.includes(r.status) && <button className="text-muted hover:text-ink" onClick={() => setEdit(edit === r.id ? null : r.id)}>Перенести</button>}
                   {canAdmin && r.status === "published" && r.threads_media_id && (

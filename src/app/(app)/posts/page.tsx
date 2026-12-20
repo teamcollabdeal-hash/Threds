@@ -2,6 +2,7 @@ import Link from "next/link";
 import { serverDb } from "@/lib/supabase/server";
 import { getSession, can } from "@/lib/auth";
 import { PageHeader, Empty } from "@/components/ui";
+import { RefreshStatsButton } from "@/components/RefreshStatsButton";
 import { PublicationTable } from "@/components/PublicationTable";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export default async function Posts({ searchParams }: { searchParams: Promise<Re
   const db = await serverDb();
   const page = Math.max(1, Number(sp.page ?? 1));
   let q = db.from("publications")
-    .select("id, status, scheduled_at, published_at, permalink, error_message, attempts, threads_media_id, post_id, comment_status, comment_error, account:accounts(id, username), post:posts(text, media, first_comment, campaign:campaigns(name)), insight:publication_insights(views, likes)", { count: "exact" })
+    .select("id, status, scheduled_at, published_at, permalink, error_message, attempts, threads_media_id, post_id, comment_status, comment_error, account:accounts(id, username), post:posts(text, media, first_comment, campaign:campaigns(name)), insight:publication_insights(views, likes, replies)", { count: "exact" })
     .order("scheduled_at", { ascending: false }).range((page - 1) * PAGE, page * PAGE - 1);
   if (sp.status) q = q.eq("status", sp.status);
   if (sp.account) q = q.eq("account_id", sp.account);
@@ -23,7 +24,7 @@ export default async function Posts({ searchParams }: { searchParams: Promise<Re
 
   return (
     <>
-      <PageHeader title="Posts" subtitle={`${count ?? 0} публікацій`} actions={can(s!.role, "editor") && <Link href="/posts/new" className="btn-primary">Новий пост</Link>} />
+      <PageHeader title="Posts" subtitle={`${count ?? 0} публікацій`} actions={can(s!.role, "editor") && <><RefreshStatsButton /><Link href="/posts/new" className="btn-primary">Новий пост</Link></>} />
       <div className="card">
         <form className="flex flex-wrap gap-2 border-b border-line p-3">
           <select name="status" defaultValue={sp.status ?? ""} className="input max-w-48">
